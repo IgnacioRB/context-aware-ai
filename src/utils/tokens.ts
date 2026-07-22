@@ -13,8 +13,6 @@ export function estimateTokens(text: string): number {
   // TODO(student): estimate a token count for a string (~4 chars/token heuristic). See the lecture materials.
   if (!text) return 0;
   return Math.ceil(text.length / 4);
-  throw new Error('TODO(student): implement estimateTokens');
-
 }
 
 /**
@@ -46,8 +44,6 @@ export function calculateTokenBudget(maxInputTokens: number): TokenBudget {
     userMessageReserve: Math.floor(maxInputTokens * 0.10),
     total: maxInputTokens,
   };
-  throw new Error('TODO(student): implement calculateTokenBudget');
-
 }
 
 /**
@@ -59,7 +55,6 @@ export function needsSummary(
 ): boolean {
   // TODO(student): decide whether the conversation should be summarized. See the lecture materials.
   return bufferTokens > budgetAllowance * 0.9;
-  throw new Error('TODO(student): implement needsSummary');
 }
 
 /**
@@ -129,7 +124,6 @@ export function trimToTokenBudget<T extends { text: string }>(
   }
 
   return result;
-  throw new Error('TODO(student): implement trimToTokenBudget');
 }
 
 /**
@@ -167,5 +161,4 @@ export function selectMessagesForSummary<T extends { text: string }>(
   }
 
   return toSummarize;
-  throw new Error('TODO(student): implement selectMessagesForSummary');
 }
