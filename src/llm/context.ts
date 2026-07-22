@@ -56,14 +56,86 @@ export interface ContextConfig {
  * 4. Recent buffer messages
  * 5. New user message (added by caller)
  */
+
+function formatSnippets(snippets: RetrievalResult[]): string[] {
+  const formatted: string[] = [];
+  for (let i = 0; i < snippets.length; i++) {
+    const snippet = snippets[i];
+    const timeAgo = getTimeAgo(snippet.message.timestamp);
+    formatted.push(`[${i + 1}] (${timeAgo}, relevance: ${snippet.score.toFixed(2)}): ${snippet.message.text}`);
+  }
+  return formatted;
+}
+
+function dropWeakestUntilFits(snippets: string[], retrievalBudget: number): string[] {
+  const kept: string[] = [];
+  let used = 0;
+  for (const snippet of snippets) {
+    const t = estimateTokens(snippet);
+    if (used + t > retrievalBudget) {
+      break;
+    }
+    kept.push(snippet);
+    used += t;
+  }
+  return kept;
+}
+
+function dropTurnsAlreadyInSummary(recentMessages: Message[], summary: Summary | null): Message[] {
+  if (!summary) {
+    return recentMessages;
+  }
+  return recentMessages.filter((m) => m.timestamp > summary.upToTs);
+}
+
 export function assembleContext(
   recentMessages: Message[],
   config: ContextConfig
 ): ChatMessage[] {
   // TODO(student): build the prompt context in layer order (system -> rolling summary -> retrieved snippets -> recent buffer) within the per-section token budget, de-duplicating by timestamp and trimming gracefully when space runs out. See the lecture materials.
-  void recentMessages; void config;
-  void SYSTEM_PROMPT; void trimToTokenBudget; void traceLogger; void getTimeAgo;
-  throw new Error('TODO(student): implement assembleContext');
+  const { maxInputTokens, summary, retrievedSnippets = [] } = config;
+  const budget = calculateTokenBudget(maxInputTokens);
+  const context: ChatMessage[] = [];
+
+  let systemText = SYSTEM_PROMPT;
+
+  if (summary && summary.text) {
+    let summaryText = summary.text;
+    if (estimateTokens(summaryText) > budget.summary) {
+      const maxChar = budget.summary * 4;
+      summaryText = "..." + summaryText.slice(-maxChar);
+    }
+    systemText += `\n\nSummary of earlier conversation:\n${summaryText}`;
+  }
+
+  if (retrievedSnippets.length > 0) {
+    const formattedSnippets = formatSnippets(retrievedSnippets);
+    const keptSnippets = dropWeakestUntilFits(formattedSnippets, budget.retrieval);
+
+    if (keptSnippets.length > 0) {
+      systemText += '\n\nRelevant context from past conversation:\n' + keptSnippets.join('\n');
+    }
+  }
+
+  context.push({ role: 'system', content: systemText });
+
+  const unsummarizedMessages = dropTurnsAlreadyInSummary(recentMessages, summary || null);
+  const trimmedBuffer = trimToTokenBudget(unsummarizedMessages, budget.buffer);
+
+  for (const msg of trimmedBuffer) {
+    context.push({
+      role: msg.role as 'user' | 'assistant' | 'system',
+      content: msg.text,
+    });
+  }
+
+  traceLogger.info('ContextAssembly', 'Context assembled successfully', {
+    totalMessages: context.length,
+    hasSummary: !!summary,
+    snippetsIncluded: retrievedSnippets.length,
+  });
+
+  return context;
 }
 
 /**
