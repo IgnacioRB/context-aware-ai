@@ -150,6 +150,19 @@ export async function updateRollingSummary(
       finalSummary = chunkSummary;
     }
 
+    const maxSummaryChars = Math.floor(bufferTokenBudget * 0.3) * 4;
+
+    if (finalSummary.length > maxSummaryChars) {
+      let sliced = finalSummary.slice(-(maxSummaryChars - 3));
+
+      const firstNewLine = sliced.indexOf('\n');
+      if (firstNewLine !== -1 && firstNewLine < 40) {
+        sliced = sliced.slice(firstNewLine + 1);
+      }
+
+      finalSummary = '...' + sliced.trim();
+    }
+
     // Save new summary
     const lastMessage = toSummarize[toSummarize.length - 1];
     const newSummary: Summary = {

@@ -106,7 +106,7 @@ export default function Chat() {
       if (webGPUAvailable === true && modelStatus === 'idle') {
         setModelStatus('loading');
         try {
-          await llmService.current.initModel('gemma-2-2b-it-q4f16_1-MLC', (progress) => {
+          await llmService.current.initModel('Llama-3.2-1B-Instruct-q4f16_1-MLC', (progress) => {
             setModelProgress(progress);
           });
           setModelStatus('ready');

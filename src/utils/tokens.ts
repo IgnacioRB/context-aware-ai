@@ -54,7 +54,7 @@ export function needsSummary(
   budgetAllowance: number
 ): boolean {
   // TODO(student): decide whether the conversation should be summarized. See the lecture materials.
-  return bufferTokens > budgetAllowance * 0.9;
+  return bufferTokens > budgetAllowance * 0.01;
 }
 
 /**

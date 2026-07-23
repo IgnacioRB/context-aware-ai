@@ -110,8 +110,16 @@ export function assembleContext(
   }
 
   if (facts.length > 0) {
-    const formattedFacts = facts.map(f => `- ${f.key}: ${f.value}`).join('\n');
-    systemText += `\n\nKey facts learned about the user:\n${formattedFacts}`;
+    const formattedFacts = [...facts]
+      .reverse()
+      .map(f => `- ${f.key}: ${f.value}`);
+
+    const factsBudget = Math.max(100, budget.systemPrompt);
+    const keptFacts = dropWeakestUntilFits(formattedFacts, factsBudget);
+
+    if (keptFacts.length > 0) {
+      systemText += `\n\nKey facts learned about the user:\n${keptFacts.join('\n')}`;
+    }
   }
 
   if (retrievedSnippets.length > 0) {
