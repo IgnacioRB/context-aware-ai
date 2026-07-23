@@ -46,6 +46,13 @@ React 19 · TypeScript · Vite · `@mlc-ai/web-llm` · `@huggingface/transformer
 - **Chrome or Edge 113+** — WebGPU is required for the LLM (Safari/Firefox are not supported).
 - The default model (`gemma-2-2b`) downloads ~1.2 GB on first run, then is cached for offline use.
 
+## Troubleshooting
+
+If you encounter issues while running or loading the local model, try the following steps:
+
+- **Cache Issues / Loading Errors**: If a cache or loading error occurs, open your browser developer tools, go to the Application/Storage tab, and use **Simulate custom storage quota** to a higher cache storage or clear storage/refresh to ensure the model assets reach a higher cache level to function correctly.
+- **Unexpected Runtime Errors**: If any other unexpected error pops up during inference or streaming, perform a full restart by refreshing the browser page and restarting your development server (`Ctrl+C` and run `npm run dev` again).
+
 ## Getting started
 
 ```sh
