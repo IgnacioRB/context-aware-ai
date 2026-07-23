@@ -144,6 +144,10 @@ export class LLMService {
 
       return fullReply;
     } catch (error) {
+      if (this.abortController?.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+        traceLogger.info('LLM', 'Generation aborted successfully');
+        return '';
+      }
       throw new Error(
         `Generation failed: ${error instanceof Error ? error.message : String(error)}`
       );

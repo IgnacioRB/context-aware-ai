@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { db, type Message } from '../db/db.ts';
 import { useAppState } from '../state/store.tsx';
 import { getLLMService } from '../llm/llm-service.ts';
+import { getThreadFacts } from '../llm/facts';
 import { assembleContext, validateUserInput, type ContextConfig } from '../llm/context.ts';
 import { embedService } from '../embed/embed-service.ts';
 import { initRetriever } from '../embed/retriever.ts';
@@ -197,6 +198,8 @@ export default function Chat() {
         generateSummaryFn
       );
 
+      const threadFacts = await getThreadFacts(currentThreadId);
+
       // Get recent messages for context
       const recentMessages = await db.messages
         .where('threadId')
@@ -208,6 +211,7 @@ export default function Chat() {
         maxInputTokens,
         summary,
         retrievedSnippets,
+        facts: threadFacts,
       };
 
       const context = assembleContext(recentMessages, contextConfig);

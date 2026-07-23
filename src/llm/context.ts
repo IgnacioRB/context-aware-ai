@@ -1,4 +1,4 @@
-import { type Message, type Summary } from '../db/db';
+import { type Message, type Summary, type Fact } from '../db/db';
 import { SYSTEM_PROMPT } from './prompts';
 import { type RetrievalResult } from '../embed/retriever';
 import {
@@ -43,6 +43,7 @@ export interface ContextConfig {
   maxInputTokens: number;
   summary?: Summary | null;
   retrievedSnippets?: RetrievalResult[];
+  facts?: Fact[];
 }
 
 /**
@@ -93,7 +94,7 @@ export function assembleContext(
   config: ContextConfig
 ): ChatMessage[] {
   // TODO(student): build the prompt context in layer order (system -> rolling summary -> retrieved snippets -> recent buffer) within the per-section token budget, de-duplicating by timestamp and trimming gracefully when space runs out. See the lecture materials.
-  const { maxInputTokens, summary, retrievedSnippets = [] } = config;
+  const { maxInputTokens, summary, retrievedSnippets = [], facts = [] } = config;
   const budget = calculateTokenBudget(maxInputTokens);
   const context: ChatMessage[] = [];
 
@@ -106,6 +107,11 @@ export function assembleContext(
       summaryText = "..." + summaryText.slice(-maxChar);
     }
     systemText += `\n\nSummary of earlier conversation:\n${summaryText}`;
+  }
+
+  if (facts.length > 0) {
+    const formattedFacts = facts.map(f => `- ${f.key}: ${f.value}`).join('\n');
+    systemText += `\n\nKey facts learned about the user:\n${formattedFacts}`;
   }
 
   if (retrievedSnippets.length > 0) {
