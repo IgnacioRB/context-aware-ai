@@ -133,6 +133,8 @@ export function assembleContext(
     totalMessages: context.length,
     hasSummary: !!summary,
     snippetsIncluded: retrievedSnippets.length,
+    bufferCount: trimmedBuffer.length,
+    estimatedSystemTokens: estimateTokens(systemText),
   });
 
   return context;
