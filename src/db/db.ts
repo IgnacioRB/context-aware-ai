@@ -51,10 +51,10 @@ const db = new Dexie('offchat-bsa') as Dexie & {
 };
 
 // Schema declaration
-db.version(1).stores({
+db.version(2).stores({
   messages: '++id, threadId, timestamp, role',
   summaries: '++id, threadId, upToTs',
-  facts: '++id, threadId, key, sourceMsgId',
+  facts: '++id, threadId, [threadId+key], key, sourceMsgId',
   embeddings: '++id, threadId, msgId',
   hnsw: 'threadId',
 });
