@@ -70,11 +70,12 @@ function parseFacts(response: string, sourceMsgId: number, threadId: string): Fa
     const match = cleaned.match(/^(.+?):\s*(.+)$/);
 
     if (match) {
-      const [, key, value] = match;
+      const [, rawKey, value] = match;
+      const key = rawKey.replace(/[*+\-]/g, '').trim();
       facts.push({
         threadId,
-        key: key.trim(),
-        value: value.trim(),
+        key,
+        value: value.replace(/\*/g, '').trim(),
         sourceMsgId,
       });
     }
@@ -92,6 +93,30 @@ export async function saveFacts(facts: Fact[]): Promise<void> {
   }
 
   try {
+    for (const newFact of facts) {
+      const existing = await db.facts
+        .where('[threadId+key]')
+        .equals([newFact.threadId, newFact.key])
+        .first();
+
+      if (existing && existing.id) {
+        await db.facts.update(existing.id, {
+          value: newFact.value,
+          sourceMsgId: newFact.sourceMsgId,
+        });
+      } else {
+        await db.facts.add(newFact);
+      }
+    }
+
+    traceLogger.info('Facts', 'Facts saved and deduplicated successfully', { count: facts.length });
+  } catch (error) {
+    traceLogger.error('Facts', 'Failed to save and deduplicate facts', error);
+    throw error;
+  }
+
+  /*
+  try {
     // Batch insert all facts
     await db.facts.bulkAdd(facts);
     traceLogger.info('Facts', 'Facts saved to database', { count: facts.length });
@@ -99,6 +124,7 @@ export async function saveFacts(facts: Fact[]): Promise<void> {
     traceLogger.error('Facts', 'Failed to save facts', error);
     throw error;
   }
+  */
 }
 
 /**

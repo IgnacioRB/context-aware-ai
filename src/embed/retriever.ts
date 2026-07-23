@@ -219,8 +219,9 @@ export async function removeEmbedding(msgId: number, threadId = 'default-thread'
  */
 function calculateRecencyBoost(timestamp: number): number {
   // TODO(student): return a recency weight in [0,1] derived from a timestamp (logarithmic decay). See the lecture materials.
-  void timestamp;
-  throw new Error('TODO(student): implement calculateRecencyBoost');
+  const now = Date.now();
+  const ageDays = Math.max(0, (now - timestamp) / (1000 * 60 * 60 * 24));
+  return 1 / (1 + Math.log1p(ageDays));
 }
 
 /**
@@ -233,8 +234,7 @@ function calculateCombinedScore(
   beta: number
 ): number {
   // TODO(student): return alpha*cosineSimilarity + beta*recencyBoost. See the lecture materials.
-  void cosineSimilarity; void recencyBoost; void alpha; void beta;
-  throw new Error('TODO(student): implement calculateCombinedScore');
+  return alpha * cosineSimilarity + beta * recencyBoost;
 }
 
 /**
@@ -242,8 +242,20 @@ function calculateCombinedScore(
  */
 function cosineSimilarity(a: Float32Array, b: Float32Array): number {
   // TODO(student): return cosine similarity between two vectors (dot product of normalized vectors). See the lecture materials.
-  void a; void b;
-  throw new Error('TODO(student): implement cosineSimilarity');
+  if (a.length !== b.length || a.length === 0) return 0;
+
+  let dotProduct = 0;
+  let normA = 0;
+  let normB = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    dotProduct += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+
+  if (normA === 0 || normB === 0) return 0;
+  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
 /**

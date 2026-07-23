@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { db, type Message } from '../db/db.ts';
 import { useAppState } from '../state/store.tsx';
 import { getLLMService } from '../llm/llm-service.ts';
+import { getThreadFacts } from '../llm/facts';
 import { assembleContext, validateUserInput, type ContextConfig } from '../llm/context.ts';
 import { embedService } from '../embed/embed-service.ts';
 import { initRetriever } from '../embed/retriever.ts';
@@ -105,7 +106,7 @@ export default function Chat() {
       if (webGPUAvailable === true && modelStatus === 'idle') {
         setModelStatus('loading');
         try {
-          await llmService.current.initModel('gemma-2-2b-it-q4f16_1-MLC', (progress) => {
+          await llmService.current.initModel('Llama-3.2-1B-Instruct-q4f16_1-MLC', (progress) => {
             setModelProgress(progress);
           });
           setModelStatus('ready');
@@ -197,6 +198,8 @@ export default function Chat() {
         generateSummaryFn
       );
 
+      const threadFacts = await getThreadFacts(currentThreadId);
+
       // Get recent messages for context
       const recentMessages = await db.messages
         .where('threadId')
@@ -208,6 +211,7 @@ export default function Chat() {
         maxInputTokens,
         summary,
         retrievedSnippets,
+        facts: threadFacts,
       };
 
       const context = assembleContext(recentMessages, contextConfig);
