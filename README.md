@@ -2,17 +2,31 @@
 
 A 100% client-side, offline-capable PWA: an "infinite" chat with a **local LLM** (WebGPU), **semantic memory retrieval**, and **persistent local storage**. After the first model download everything runs in the browser — no backend, no API keys, no per-token cost, no data leaving the device.
 
-> **This is the homework starter** for the Binary Studio Academy **Context-Aware AI** lecture. The context-engineering core has been removed and left as `TODO(student)` stubs. Implement them so the chat actually remembers, then commit the result to **your own public repository**. The lecture explains each piece as pseudocode — write the real TypeScript yourself.
+> **Completed Solution** for the Binary Studio Academy **Context-Aware AI** homework. All context-engineering core stubs (`TODO(student)`) have been fully implemented, adding robust memory management, token budgeting, and fact persistence.
 
-## Your task
+## The task
 
-Implement the `TODO(student)` stubs in these files (the lecture materials explain each one):
+Theses stubs were implemented in these files (the lecture materials explain each one):
 
 1. **`src/utils/tokens.ts`** — token budgeting: estimate token counts, split the context window into per-section allowances, trim to fit, decide when to summarize.
 2. **`src/embed/retriever.ts`** — retrieval scoring: `cosineSimilarity`, `calculateRecencyBoost`, `calculateCombinedScore` (used by `retrieveRelevant`).
 3. **`src/llm/context.ts`** — `assembleContext`: build the prompt (system → rolling summary → retrieved snippets → recent buffer) within the token budget, de-dup by timestamp, trim gracefully. _(The capstone.)_
 
-Implement in order: `tokens.ts` → scoring → `assembleContext`. Keep the **Memory Inspector** panel open while you work — it shows what was retrieved and what was sent to the model. Optional bonus tasks (extra points) are listed in the lecture homework.
+## What was implemented
+
+1. **Token Budgeting (`src/utils/tokens.ts`)**:
+   - Estimated token counts using standard character heuristics.
+   - Split the context window into strict per-section allowances (System Prompt, Rolling Summary, Retrieval Snippets, Recent Buffer, and User Reserve).
+   - Implemented dynamic trimmers (`trimToTokenBudget`, `selectMessagesForSummary`) and a summary trigger threshold.
+2. **Semantic Retrieval & Scoring (`src/embed/retriever.ts`)**:
+   - Implemented `cosineSimilarity` for vector matching.
+   - Added `calculateRecencyBoost` using logarithmic time decay.
+   - Implemented `calculateCombinedScore` to balance semantic relevance and recency (`alpha` & `beta` weighting).
+3. **Context Assembly (`src/llm/context.ts`)**:
+   - Built layer-ordered context assembly (System → Rolling Summary → Retrieved Snippets → Recent Buffer) within strict token budgets, handling de-duplication and graceful trimming.
+4. **Extra Credit Features Implemented**:
+   - **Fix Duplicate Facts & Wire Facts (`src/llm/facts.ts` & `src/llm/context.ts`)**: De-duplicated facts upon saving and successfully injected them directly into the system prompt context so they dynamically influence assistant answers.
+   - **Bound the Memory (`src/llm/summary.ts` & `src/llm/context.ts`)**: Hard-capped the rolling summary and context tokens to prevent infinite growth and protect the model's context window.
 
 ## Features
 
