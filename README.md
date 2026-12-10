@@ -1,85 +1,80 @@
-# OffChat — Context-Aware AI homework starter
+# OffChat — Browser-Native Context-Aware AI
 
-A 100% client-side, offline-capable PWA: an "infinite" chat with a **local LLM** (WebGPU), **semantic memory retrieval**, and **persistent local storage**. After the first model download everything runs in the browser — no backend, no API keys, no per-token cost, no data leaving the device.
+A 100% client-side, offline-capable PWA featuring a **local LLM** (WebGPU), **semantic memory retrieval**, and **persistent local storage**. After the initial model download, everything runs in the browser — no backend, no API keys, no per-token cost, and no user data leaving the device.
 
-> **Completed Solution** for the Binary Studio Academy **Context-Aware AI** homework. All context-engineering core stubs (`TODO(student)`) have been fully implemented, adding robust memory management, token budgeting, and fact persistence.
+> Built upon the Binary Studio Academy **Context-Aware AI** starter repository, with the context-engineering core (`TODO(student)`) and memory management extensions implemented to support long conversations within strict token and VRAM budgets.
 
-## The task
+## What Was Implemented
 
-Theses stubs were implemented in these files (the lecture materials explain each one):
+1. **Token Budgeting (`src/utils/tokens.ts`)**
+   - Estimates token counts using character-length heuristics.
+   - Splits the context window into proportional per-section budgets (System Prompt, Rolling Summary, Retrieved Snippets, Recent Buffer, and User Reserve).
+   - Implements `trimToTokenBudget`, `selectMessagesForSummary`, and a threshold trigger (`needsSummary`) to compact history before overflowing the context window.
 
-1. **`src/utils/tokens.ts`** — token budgeting: estimate token counts, split the context window into per-section allowances, trim to fit, decide when to summarize.
-2. **`src/embed/retriever.ts`** — retrieval scoring: `cosineSimilarity`, `calculateRecencyBoost`, `calculateCombinedScore` (used by `retrieveRelevant`).
-3. **`src/llm/context.ts`** — `assembleContext`: build the prompt (system → rolling summary → retrieved snippets → recent buffer) within the token budget, de-dup by timestamp, trim gracefully. _(The capstone.)_
+2. **Semantic Retrieval & Scoring (`src/embed/retriever.ts`)**
+   - Implements `cosineSimilarity` over normalized embedding vectors.
+   - Adds `calculateRecencyBoost` with logarithmic time decay so recent context remains weighted without discarding older relevant facts.
+   - Combines semantic relevance and recency (`alpha` and `beta` weighting) in `calculateCombinedScore` for `retrieveRelevant`.
 
-## What was implemented
+3. **Context Assembly (`src/llm/context.ts`)**
+   - Assembles prompts in layer order (`System → Rolling Summary → Retrieved Snippets → Recent Buffer`) within each section's token budget.
+   - Deduplicates recent turns against summarized history using timestamps (`upToTs`) and degrades gracefully when budgets are tight.
 
-1. **Token Budgeting (`src/utils/tokens.ts`)**:
-   - Estimated token counts using standard character heuristics.
-   - Split the context window into strict per-section allowances (System Prompt, Rolling Summary, Retrieval Snippets, Recent Buffer, and User Reserve).
-   - Implemented dynamic trimmers (`trimToTokenBudget`, `selectMessagesForSummary`) and a summary trigger threshold.
-2. **Semantic Retrieval & Scoring (`src/embed/retriever.ts`)**:
-   - Implemented `cosineSimilarity` for vector matching.
-   - Added `calculateRecencyBoost` using logarithmic time decay.
-   - Implemented `calculateCombinedScore` to balance semantic relevance and recency (`alpha` & `beta` weighting).
-3. **Context Assembly (`src/llm/context.ts`)**:
-   - Built layer-ordered context assembly (System → Rolling Summary → Retrieved Snippets → Recent Buffer) within strict token budgets, handling de-duplication and graceful trimming.
-4. **Extra Credit Features Implemented**:
-   - **Fix Duplicate Facts & Wire Facts (`src/llm/facts.ts` & `src/llm/context.ts`)**: De-duplicated facts upon saving and successfully injected them directly into the system prompt context so they dynamically influence assistant answers.
-   - **Bound the Memory (`src/llm/summary.ts` & `src/llm/context.ts`)**: Hard-capped the rolling summary and context tokens to prevent infinite growth and protect the model's context window.
+4. **Additional Features Implemented**
+   - **Fact Deduplication & Injection (`src/llm/facts.ts` & `src/llm/context.ts`)**: Deduplicates extracted facts on persistence and injects relevant facts into the system context so they inform responses.
+   - **Bounded Memory (`src/llm/summary.ts` & `src/llm/context.ts`)**: Caps rolling summary and context token growth to keep inference predictable within model context limits.
 
 ## Features
 
-- Local LLM inference via **WebLLM** (`@mlc-ai/web-llm`) on WebGPU, in a Web Worker.
-- Local text **embeddings** via **transformers.js** (`@huggingface/transformers`).
-- In-browser **vector index** (HNSW) via **hnswlib-wasm**.
-- Three-tier memory — recent buffer + rolling summary + semantic retrieval — assembled within a token budget.
-- Persistent storage via **Dexie / IndexedDB**; offline support via a service worker (vite-plugin-pwa).
-- A **Memory Inspector** panel that visualizes what was retrieved and what was sent to the model.
+- Local LLM inference via **WebLLM** (`@mlc-ai/web-llm`) on WebGPU inside a Web Worker.
+- Local embeddings via **transformers.js** (`@huggingface/transformers`).
+- Client-side HNSW vector index via **hnswlib-wasm**.
+- Three-tier memory (recent buffer, rolling summary, semantic retrieval) with token budgeting.
+- Persistent storage via **Dexie / IndexedDB** and offline PWA support via `vite-plugin-pwa` (Workbox).
+- **Memory Inspector** panel to inspect retrieved snippets and assembled prompt context.
 
-## Tech stack
+## Tech Stack
 
-React 19 · TypeScript · Vite · `@mlc-ai/web-llm` · `@huggingface/transformers` · `hnswlib-wasm` · `dexie` · vite-plugin-pwa (Workbox) · Vitest.
+React 19 · TypeScript · Vite · `@mlc-ai/web-llm` · `@huggingface/transformers` · `hnswlib-wasm` · `dexie` · `vite-plugin-pwa` (Workbox) · Vitest.
 
 ## Requirements
 
-- **Chrome or Edge 113+** — WebGPU is required for the LLM (Safari/Firefox are not supported).
-- The default model (`gemma-2-2b`) downloads ~1.2 GB on first run, then is cached for offline use.
+- **Chrome or Edge 113+** — WebGPU is required for local LLM execution (Safari and Firefox are not supported).
+- The default model (`gemma-2-2b`) downloads ~1.2 GB on first run and is cached locally for subsequent offline use.
+- The memory model, WebGPU specifics, and browser support are covered in depth in the lecture materials.
 
-## Troubleshooting
+## Getting Started
 
-If you encounter issues while running or loading the local model, try the following steps:
-
-- **Cache Issues / Loading Errors**: If a cache or loading error occurs, open your browser developer tools, go to the Application/Storage tab, and use **Simulate custom storage quota** to a higher cache storage or clear storage/refresh to ensure the model assets reach a higher cache level to function correctly.
-- **Unexpected Runtime Errors**: If any other unexpected error pops up during inference or streaming, perform a full restart by refreshing the browser page and restarting your development server (`Ctrl+C` and run `npm run dev` again).
-
-## Getting started
-
-```sh
+```bash
+git clone https://github.com/IgnacioRB/context-aware-ai.git
+cd context-aware-ai
 npm install
 npm run dev      # http://localhost:5173
 ```
 
-Other scripts: `npm run build`, `npm run preview`, `npm run typecheck`, `npm run lint`, `npm run test`.
+Other available scripts: `npm run build`, `npm run preview`, `npm run typecheck`, `npm run lint`, `npm run test`.
 
-> A production `npm run build` currently needs the Workbox precache size limit in `vite.config.ts` raised above the ~21.6 MB ONNX-runtime WASM (or that file excluded from precache).
+> Note: A production `npm run build` may require increasing the Workbox precache size limit in `vite.config.ts` (or excluding the ~21.6 MB ONNX-runtime WASM asset from precaching).
 
-## Project structure
+## Troubleshooting
 
-```
+- **Cache / Loading Errors**: Open browser DevTools → Application/Storage, adjust storage quota if needed or clear site storage and reload so cached model assets load cleanly.
+- **Runtime / Streaming Errors**: Refresh the page or restart the dev server (`Ctrl+C` and `npm run dev`).
+
+## Project Structure
+
+```text
 src/
   components/   Chat UI + Memory Inspector
   llm/          WebLLM worker, context assembly, summary, facts, prompts, token config
-  embed/        embeddings worker, HNSW index, retriever
-  memory/       memory orchestration (read/write paths)
+  embed/        Embeddings worker, HNSW index, retriever
+  memory/       Memory orchestration (read/write paths)
   db/           Dexie schema + operations
   state/        React Context store
-  pwa/          service worker + storage helpers
-  utils/        token budgeting, trace logger
+  pwa/          Service worker + storage helpers
+  utils/        Token budgeting, trace logger
 ```
 
-## How it works (one turn)
+## Turn Lifecycle
 
-On each user message: summarize old turns if needed → retrieve relevant past snippets → assemble the prompt context (system + summary + snippets + recent buffer) within the token budget → stream the reply. Afterwards, in the background: embed the new messages and extract durable facts.
-
-The memory model, WebGPU specifics, and browser support are covered in depth in the lecture materials.
+On each user message, the read path checks if summarization is needed, retrieves relevant past snippets, assembles the prompt (`system + summary + snippets + recent buffer`) within budget, and streams the response. Afterwards, a background write path embeds new messages and extracts durable facts without blocking the UI.
